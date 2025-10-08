@@ -134,8 +134,30 @@ async function createSampleData() {
     });
 
     if (!existingDog) {
-      await prisma.dog.create({ data: dog });
-      console.log(`🐕 Cão ${dog.name} criado`);
+      // Extrair as imagens do objeto dog
+      const images = dog.images?.create || [];
+      
+      // Remover o campo images do objeto dog
+      const { images: _, ...dogData } = dog;
+      
+      // Criar o cachorro primeiro
+      const createdDog = await prisma.dog.create({ 
+        data: dogData 
+      });
+      
+      // Depois criar as imagens associadas ao cachorro
+      if (images.length > 0) {
+        for (const image of images) {
+          await prisma.dogImage.create({
+            data: {
+              url: image.url,
+              dogId: createdDog.id
+            }
+          });
+        }
+      }
+      
+      console.log(`🐕 Cão ${dog.name} criado com ${images.length} imagens`);
     }
   }
 
